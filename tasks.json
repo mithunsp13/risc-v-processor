@@ -1,0 +1,18 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run Verilog",
+      "type": "shell",
+      "command": "cd '${fileDirname}'; iverilog -g2012 -o sim (Get-ChildItem *.v | % Name); if ($?) { vvp sim }",
+      "options": {
+        "shell": {
+          "executable": "powershell.exe",
+          "args": ["-NoProfile", "-Command"]
+        }
+      },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "clear": true, "reveal": "always" }
+    }
+  ]
+}
