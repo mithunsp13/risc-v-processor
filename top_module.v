@@ -63,7 +63,7 @@ begin
     endcase
 end
 
-always @(posedge clk1)
+always @(posedge clk1) //Execution stage
 if (HALTED == 0)
 begin 
     EX_MEM_type <=#2 ID_EX_type;
@@ -100,4 +100,31 @@ begin
     end
     endcase
 end
+
+always @(posedge clk2) //MEM stage
+if(HALTED == 0)
+begin
+    MEM_WB_type<=#2 EX_MEM_type;
+    MEM_WB_IR<=#2 EX_MEM_IR;
+
+    case(EX_MEM_type)
+    RR_ALU, RM_ALU: MEM_WB_ALUout <=#2 EX_MEM_ALUout;
+    LOAD: MEM_WB_LMD <=#2 Mem[EX_MEM_ALUout];
+    STORE: if(TAKEN_BRANCH == 0)//disable write
+              Mem[EX_MEM_ALUout] <=#2 EX_MEM_B;
+    endcase
+end
+
+always @(posedge clk1)//WriteBack stage
+begin
+    if (TAKEN_BRANCH == 0)
+    case (EX_MEM_ALUout)
+    RR_ALU: Reg[MEM_WB_IR[15:11]] <=#2 MEM_WB_ALUout;// this is the address of "rd"
+    RM_ALU: Reg[MEM_WB_IR[20:16]] <=#2 EX_MEM_ALUout;// this is the address of "rt"
+    LOAD: Reg[MEM_WB_IR[20:16]] <=#2 MEM_WB_LMD;//"rt"
+    HALT: HALTED<=#2 1'b1;
+    endcase
+end 
+endmodule
+
 
