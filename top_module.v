@@ -1,4 +1,4 @@
-module top_module(input clk1,input clk2)
+module top_module(input clk)
 
 reg [31:0] PC,IF_ID_IR,IF_ID_NPC; //instruction fetch stage
 reg [31:0] ID_EX_IR,ID_EX_NPC,ID_EX_A,ID_EX_B,ID_EX_IMM; //instruction decode stage
@@ -19,7 +19,7 @@ BRANCH = 3'b100, HALT = 3'b101;// this will be the type of instruction(assigned 
 reg HALTED; //set after hlt instruction is completed (wb stage)
 reg TAKEN_BRANCH; //required to disable instructions after the branch
 
-always @(posedge clk1) //Instruction Fetch Stage
+always @(posedge clk) //Instruction Fetch Stage
 if (HALTED == 0)
 begin
     if(((EX_MEM_IR[31:26]) == BEQZ && (EX_MEM_cond == 1)) || ((EX_MEM_IR[31:26] == BNEQZ) && (EX_MEM_cond == 0))) // condition for jumping
@@ -37,7 +37,7 @@ begin
     end
 end
 
-always @(posedge clk2) //Instruction Decode
+always @(posedge clk) //Instruction Decode
 if (HALTED == 0)
 begin
     if(IF_ID_IR [25:21]==5'b00000) ID_EX_A <= 0;
@@ -63,7 +63,7 @@ begin
     endcase
 end
 
-always @(posedge clk1) //Execution stage
+always @(posedge clk) //Execution stage
 if (HALTED == 0)
 begin 
     EX_MEM_type <=#2 ID_EX_type;
@@ -102,7 +102,7 @@ begin
     endcase
 end
 
-always @(posedge clk2) //MEM stage
+always @(posedge clk) //MEM stage
 if(HALTED == 0)
 begin
     MEM_WB_type<=#2 EX_MEM_type;
@@ -116,7 +116,7 @@ begin
     endcase
 end
 
-always @(posedge clk1)//WriteBack stage
+always @(posedge clk)//WriteBack stage
 begin
     if (TAKEN_BRANCH == 0)
     case (MEM_WB_type)
