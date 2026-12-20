@@ -22,7 +22,7 @@ reg TAKEN_BRANCH; //required to disable instructions after the branch
 always @(posedge clk1) //Instruction Fetch Stage
 if (HALTED == 0)
 begin
-    if(((EX_MEM_IR[31:26]) == BEQZ && (cond == 1)) || ((EX_MEM_IR[31:26] == BNEQZ) && (cond == 1))) // condition for jumping
+    if(((EX_MEM_IR[31:26]) == BEQZ && (EX_MEM_cond == 1)) || ((EX_MEM_IR[31:26] == BNEQZ) && (EX_MEM_cond == 0))) // condition for jumping
     begin 
         IF_ID_IR <= #2 Mem[EX_MEM_ALUout];
         TAKEN_BRANCH <= #2 1'b1;
@@ -49,7 +49,7 @@ begin
     ID_EX_B <= Reg[IF_ID_IR[20:16]];
 
     ID_EX_NPC <= #2 IF_ID_NPC;
-    ID_EX_IR <= #2 IF_ID_IR;4
+    ID_EX_IR <= #2 IF_ID_IR;
     ID_EX_IMM <= {{16{IF_ID_IR[15]}},{IF_ID_IR[15:0]}};
 
     case (IF_ID_IR[31:26])
@@ -85,9 +85,10 @@ begin
     RM_ALU: begin
         case (ID_EX_IR[31:26])
         ADDI: EX_MEM_ALUout<=#2 ID_EX_A + ID_EX_IMM;
-        SUBI: EX_MEM_ALUout<=#2 ID_EX_A + ID_EX_IMM;
+        SUBI: EX_MEM_ALUout<=#2 ID_EX_A - ID_EX_IMM;
         SLTI: EX_MEM_ALUout<=#2 ID_EX_A < ID_EX_IMM;
         default: EX_MEM_ALUout<=#2 32'hxxxxxxxx;
+        endcase
     end
     LOAD, STORE:
     begin
@@ -118,7 +119,7 @@ end
 always @(posedge clk1)//WriteBack stage
 begin
     if (TAKEN_BRANCH == 0)
-    case (EX_MEM_ALUout)
+    case (MEM_WB_type)
     RR_ALU: Reg[MEM_WB_IR[15:11]] <=#2 MEM_WB_ALUout;// this is the address of "rd"
     RM_ALU: Reg[MEM_WB_IR[20:16]] <=#2 EX_MEM_ALUout;// this is the address of "rt"
     LOAD: Reg[MEM_WB_IR[20:16]] <=#2 MEM_WB_LMD;//"rt"
