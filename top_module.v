@@ -19,6 +19,21 @@ BRANCH = 3'b100, HALT = 3'b101;// this will be the type of instruction(assigned 
 reg HALTED; //set after hlt instruction is completed (wb stage)
 reg TAKEN_BRANCH; //required to disable instructions after the branch
 
+//register forwarding bit 
+wire exmem_writes = (EX_MEM_type == RR_ALU) || (EX_MEM_type == RM_ALU);
+wire memwb_writes = (EX_MEM_type == RR_ALU) || (EX_MEM_type == RM_ALU) || (EX_MEM_type == LOAD);
+
+wire [4:0] exmem_rd = (EX_MEM_type == RR_ALU)? EX_MEM_IR[15:11] : EX_MEM_IR[20:16];
+wire [4:0] memwb_rd = (EX_MEM_type == RR_ALU)? MEM_WB_IR[15:11] : MEM_WB_IR[20:16];
+
+wire[31:0] memwb_data = (MEM_WB_type == LOAD)? MEM_WB_LMD:MEM_WB_ALUout;
+
+wire [4:0] ex_rs = ID_EX_IR[25:21];
+wire [4:0] ex_rt = ID_EX_IR[20:16];
+
+wire [31:0] opA = (exmem_writes && exmem_rd != 0 && exmem_rd == ex_rs) ? EX_MEM_ALUout :(memwb_writes && memwb_rd != 0 && memwb_rd == ex_rs) ? memwb_data :ID_EX_A;
+wire [31:0] opB = (exmem_writes && exmem_rd != 0 && exmem_rd == ex_rt) ? EX_MEM_ALUout :(memwb_writes && memwb_rd != 0 && memwb_rd == ex_rt) ? memwb_data :ID_EX_B;                  
+
 always @(posedge clk) //Instruction Fetch Stage
 if (HALTED == 0)
 begin
