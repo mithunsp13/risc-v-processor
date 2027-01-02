@@ -23,10 +23,10 @@ reg TAKEN_BRANCH; //required to disable instructions after the branch
 
 //register forwarding bit 
 wire exmem_writes = (EX_MEM_type == RR_ALU) || (EX_MEM_type == RM_ALU);
-wire memwb_writes = (EX_MEM_type == RR_ALU) || (EX_MEM_type == RM_ALU) || (EX_MEM_type == LOAD);
+wire memwb_writes = (MEM_WB_type == RR_ALU) || (MEM_WB_type == RM_ALU) || (MEM_WB_type == LOAD);
 
 wire [4:0] exmem_rd = (EX_MEM_type == RR_ALU)? EX_MEM_IR[15:11] : EX_MEM_IR[20:16];
-wire [4:0] memwb_rd = (EX_MEM_type == RR_ALU)? MEM_WB_IR[15:11] : MEM_WB_IR[20:16];
+wire [4:0] memwb_rd = (MEM_WB_type == RR_ALU)? MEM_WB_IR[15:11] : MEM_WB_IR[20:16];
 
 wire[31:0] memwb_data = (MEM_WB_type == LOAD)? MEM_WB_LMD:MEM_WB_ALUout;
 
@@ -68,7 +68,7 @@ always @(posedge clk) begin
     
     ID_EX_A <= (IF_ID_IR[25:21] == 0) ? 32'd0 :(memwb_writes && memwb_rd == IF_ID_IR[25:21]) ? memwb_data :Reg[IF_ID_IR[25:21]];
 
-    ID_EX_A <= (IF_ID_IR[20:16] == 0) ? 32'd0 :(memwb_writes && memwb_rd == IF_ID_IR[20:16]) ? memwb_data :Reg[IF_ID_IR[20:16]];
+    ID_EX_B <= (IF_ID_IR[20:16] == 0) ? 32'd0 :(memwb_writes && memwb_rd == IF_ID_IR[20:16]) ? memwb_data :Reg[IF_ID_IR[20:16]];
 
     ID_EX_NPC <= #2 IF_ID_NPC;
     ID_EX_IR <= #2 IF_ID_IR;
@@ -140,7 +140,7 @@ always @(posedge clk) begin
     if (TAKEN_BRANCH == 0)
     case (MEM_WB_type)
     RR_ALU: Reg[MEM_WB_IR[15:11]] <=#2 MEM_WB_ALUout;// this is the address of "rd"
-    RM_ALU: Reg[MEM_WB_IR[20:16]] <=#2 EX_MEM_ALUout;// this is the address of "rt"
+    RM_ALU: Reg[MEM_WB_IR[20:16]] <=#2 MEM_WB_ALUout;// this is the address of "rt"
     LOAD: Reg[MEM_WB_IR[20:16]] <=#2 MEM_WB_LMD;//"rt"
     HALT: HALTED<=#2 1'b1;
     endcase
