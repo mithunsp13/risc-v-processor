@@ -1,4 +1,4 @@
-module top_module(input clk)
+module top_module(input clk,input rst);
 
 reg [31:0] PC,IF_ID_IR,IF_ID_NPC; //instruction fetch stage
 reg [31:0] ID_EX_IR,ID_EX_NPC,ID_EX_A,ID_EX_B,ID_EX_IMM; //instruction decode stage
@@ -10,8 +10,10 @@ reg [31:0] MEM_WB_IR,MEM_WB_ALUout,MEM_WB_LMD; //mem stage
 reg [31:0] Reg [0:31];
 reg [31:0] Mem [0:1023];
 
+integer i;
+
 parameter ADD=6'b000000, SUB=6'b000001, AND=6'b000010, OR=6'b000011, SLT=6'b000100, MUL=6'b000101,
-HLT=6'b111111, LW=6'b001000, SW=6'b001001, ADDI=6'b001010, SUBI=6'b001011, SLTI=6'b001100, BNEQZ=6'b001101, BEQZ=6'b001110;
+HLT=6'b111111, LW=6'b001000, SW=6'b001001, ADDI=6'b001010, SUBI=6'b001011, SLTI=6'b001100, BNEQZ=6'b001101, BEQZ=6'b001110, NOP = 3'b110;
 
 parameter RR_ALU = 3'b000, RM_ALU = 3'b001, LOAD = 3'b010, STORE = 3'b011, 
 BRANCH = 3'b100, HALT = 3'b101;// this will be the type of instruction(assigned to the type values)
@@ -34,9 +36,18 @@ wire [4:0] ex_rt = ID_EX_IR[20:16];
 wire [31:0] opA = (exmem_writes && exmem_rd != 0 && exmem_rd == ex_rs) ? EX_MEM_ALUout :(memwb_writes && memwb_rd != 0 && memwb_rd == ex_rs) ? memwb_data :ID_EX_A;
 wire [31:0] opB = (exmem_writes && exmem_rd != 0 && exmem_rd == ex_rt) ? EX_MEM_ALUout :(memwb_writes && memwb_rd != 0 && memwb_rd == ex_rt) ? memwb_data :ID_EX_B;                  
 
-always @(posedge clk) //Instruction Fetch Stage
-if (HALTED == 0)
-begin
+always @(posedge clk) begin
+    if (rst) begin
+        PC <= 0;
+        HALTED <= 0;
+        IF_ID_IR <= 0;  IF_ID_NPC <= 0;
+        ID_EX_type <= NOP;  EX_MEM_type <= NOP;  MEM_WB_type <= NOP;
+        for (i = 0; i < 32; i = i + 1) Reg[i] <= 0;
+    end
+    else if (!HALTED) begin
+
+ //Instruction Fetch Stage
+
     if(((EX_MEM_IR[31:26]) == BEQZ && (EX_MEM_cond == 1)) || ((EX_MEM_IR[31:26] == BNEQZ) && (EX_MEM_cond == 0))) // condition for jumping
     begin 
         IF_ID_IR <= #2 Mem[EX_MEM_ALUout];
@@ -50,11 +61,10 @@ begin
         IF_ID_NPC<=#2 PC+1;
         PC<=#2 PC+1;
     end
-end
 
-always @(posedge clk) //Instruction Decode
-if (HALTED == 0)
-begin
+
+//Instruction Decode
+
     
     ID_EX_A <= (IF_ID_IR[25:21] == 0) ? 32'd0 :(memwb_writes && memwb_rd == IF_ID_IR[25:21]) ? memwb_data :Reg[IF_ID_IR[25:21]];
 
@@ -73,11 +83,9 @@ begin
     HLT:                    ID_EX_type<=#2 HALT;
     default:                ID_EX_type<=#2 HALT;
     endcase
-end
 
-always @(posedge clk) //Execution stage
-if (HALTED == 0)
-begin 
+
+//Execution stage
     EX_MEM_type <=#2 ID_EX_type;
     EX_MEM_IR <=#2 ID_EX_IR;
     TAKEN_BRANCH <=#2 0;
@@ -112,11 +120,10 @@ begin
         EX_MEM_cond<=#2 (opA == 0);//these two variables are actually put to use in the IF stage 
     end
     endcase
-end
 
-always @(posedge clk) //MEM stage
-if(HALTED == 0)
-begin
+
+ //MEM stage
+
     MEM_WB_type<=#2 EX_MEM_type;
     MEM_WB_IR<=#2 EX_MEM_IR;
 
@@ -126,10 +133,10 @@ begin
     STORE: if(TAKEN_BRANCH == 0)//disable write
               Mem[EX_MEM_ALUout] <=#2 EX_MEM_B;
     endcase
-end
 
-always @(posedge clk)//WriteBack stage
-begin
+
+//WriteBack stage
+
     if (TAKEN_BRANCH == 0)
     case (MEM_WB_type)
     RR_ALU: Reg[MEM_WB_IR[15:11]] <=#2 MEM_WB_ALUout;// this is the address of "rd"
@@ -137,7 +144,9 @@ begin
     LOAD: Reg[MEM_WB_IR[20:16]] <=#2 MEM_WB_LMD;//"rt"
     HALT: HALTED<=#2 1'b1;
     endcase
-end 
+
+    end
+end
 endmodule
 
 
