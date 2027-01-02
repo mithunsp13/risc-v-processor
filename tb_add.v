@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_forwarding;
     reg clk = 0, rst = 1;
-    top_module dut(clk, rst);
+    top_module dut(clk);
     always #5 clk = ~clk;
 
     // opcodes (same as your ISA)
