@@ -88,31 +88,31 @@ begin
     case (ID_EX_type)
     RR_ALU: begin
         case (ID_EX_IR[31:26]) // opcode
-        ADD: EX_MEM_ALUout<=#2 ID_EX_A + ID_EX_B;
-        SUB: EX_MEM_ALUout<=#2 ID_EX_A - ID_EX_B;
-        AND: EX_MEM_ALUout<=#2 ID_EX_A & ID_EX_B;
-        OR: EX_MEM_ALUout<=#2 ID_EX_A | ID_EX_B;
-        SLT: EX_MEM_ALUout<=#2 ID_EX_A < ID_EX_B;
-        MUL: EX_MEM_ALUout<=#2 ID_EX_A * ID_EX_B;
+        ADD: EX_MEM_ALUout<=#2 opA + opB;
+        SUB: EX_MEM_ALUout<=#2 opA - opB;
+        AND: EX_MEM_ALUout<=#2 opA & opB;
+        OR: EX_MEM_ALUout<=#2 opA | opB;
+        SLT: EX_MEM_ALUout<=#2 opA < opB;
+        MUL: EX_MEM_ALUout<=#2 opA * opB;
         default : EX_MEM_ALUout<=#2 32'hxxxxxxxx;
         endcase
     end
     RM_ALU: begin
         case (ID_EX_IR[31:26])
-        ADDI: EX_MEM_ALUout<=#2 ID_EX_A + ID_EX_IMM;
-        SUBI: EX_MEM_ALUout<=#2 ID_EX_A - ID_EX_IMM;
-        SLTI: EX_MEM_ALUout<=#2 ID_EX_A < ID_EX_IMM;
+        ADDI: EX_MEM_ALUout<=#2 opA + ID_EX_IMM;
+        SUBI: EX_MEM_ALUout<=#2 opA - ID_EX_IMM;
+        SLTI: EX_MEM_ALUout<=#2 opA < ID_EX_IMM;
         default: EX_MEM_ALUout<=#2 32'hxxxxxxxx;
         endcase
     end
     LOAD, STORE:
     begin
-        EX_MEM_ALUout<=#2 ID_EX_A + ID_EX_IMM;// we're calculating the address of the operand to be loaded or stored
-        EX_MEM_B<=#2 ID_EX_B;// forwarded as it'll be required for store instructions later on
+        EX_MEM_ALUout<=#2 opA + ID_EX_IMM;// we're calculating the address of the operand to be loaded or stored
+        EX_MEM_B<=#2 opB;// forwarded as it'll be required for store instructions later on
     end
     BRANCH: begin
         EX_MEM_ALUout<=#2 ID_EX_NPC + ID_EX_IMM; //we're calculating the target address of the branch
-        EX_MEM_cond<=#2 (ID_EX_A == 0);//these two variables are actually put to use in the IF stage 
+        EX_MEM_cond<=#2 (opA == 0);//these two variables are actually put to use in the IF stage 
     end
     endcase
 end
